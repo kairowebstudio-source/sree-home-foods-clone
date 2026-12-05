@@ -14,10 +14,7 @@ function getSupabaseKey(): string | undefined {
 }
 
 export function supabaseAdmin(): SupabaseClient {
-  const configuredUrl = process.env.SUPABASE_URL?.trim();
-  const url = configuredUrl && configuredUrl.includes("iifwenfvggpurohobsbq")
-    ? configuredUrl
-    : "https://iifwenfvggpurohobsbq.supabase.co";
+  const url = process.env["SUPABASE_URL"]?.trim() || "https://ahwbkbekcvbaoyhuixxt.supabase.co";
 
   const key = getSupabaseKey();
 
@@ -31,6 +28,21 @@ export function supabaseAdmin(): SupabaseClient {
   }
 
   return createClient(url, key, {
+    global: {
+      fetch: (input, init) => {
+        const headers = new Headers(
+          typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined,
+        );
+        if (init?.headers) {
+          new Headers(init.headers).forEach((value, name) => headers.set(name, value));
+        }
+        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) {
+          headers.delete("Authorization");
+        }
+        headers.set("apikey", key);
+        return fetch(input, { ...init, headers });
+      },
+    },
     auth: {
       persistSession: false,
       autoRefreshToken: false,
